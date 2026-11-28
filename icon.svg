@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <!-- Source for icon-180/192/512.png. Regenerate with: py tools/make_icons.py -->
+  <rect width="180" height="180" fill="#0f0e0d"/>
+  <rect x="86" y="44" width="8" height="92" rx="4" fill="#e5483a"/>
+  <g fill="#0f0e0d" stroke="#e5483a" stroke-width="7">
+    <circle cx="90" cy="48" r="14"/>
+    <circle cx="90" cy="90" r="14"/>
+    <circle cx="90" cy="132" r="14"/>
+  </g>
+</svg>

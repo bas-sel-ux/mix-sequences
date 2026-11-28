@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sequences</title>
+<meta name="theme-color" content="#0f0e0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sequences">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style id="css">
+/* VOICE: a booth tool. Calm, quick, nothing to read twice.
+   IDEA: a sequence is a chain. One red rail runs through every track.
+   PICTURE: the list of chains itself; empty state shows a ghost chain.
+   COLOUR and TYPE: stone/black by day, booth black by night, one red. Archivo throughout.
+   LAYOUT: one phone column (max 640px), sticky action dock at the bottom. */
+:root,body{--bg:#efece7;--card:#ffffff;--ink:#141312;--muted:#5f5a54;--line:#d9d3cb;--red:#c42a1f;--redsoft:#c42a1f1a;--onred:#fff;--ring:#0002;color-scheme:light}
+html[data-mode=dark],html[data-mode=dark] body,body[data-mode=dark]{--bg:#0f0e0d;--card:#191715;--ink:#f2eee8;--muted:#9c958c;--line:#2d2a26;--red:#e5483a;--redsoft:#e5483a26;--ring:#fff2;color-scheme:dark}
+html[data-mode=dark]{background:#0f0e0d}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow-x:clip;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(28px + env(safe-area-inset-top)) 18px 14px}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.01em}
+.meta{margin:6px 0 0;color:var(--muted);font-size:14px}
+.tools{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.status{font-size:13px;color:var(--muted);background:none;border:0;padding:0;text-align:right}
+.status.warn{color:var(--red);text-decoration:underline}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:40px;font-weight:600}
+.search{padding:0 18px 10px}
+input.field,.search input{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+main{flex:1;padding:6px 18px 24px}
+.cards{display:grid;gap:12px}
+.card{--g:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;cursor:pointer}
+.card.has-g{border-left:6px solid var(--g);padding-left:13px}
+.card:hover{border-color:var(--muted)}.card.has-g:hover{border-left-color:var(--g)}
+.gtag{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--ink);margin:0 0 8px}
+.gtag i,.fchip i,.gchips i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--g);box-shadow:0 0 0 1px var(--ring)}
+.tmeta{display:flex;align-items:flex-start;gap:8px;margin-top:4px;min-height:32px}
+.tmeta .cuehint{flex:1;display:block;margin:5px 2px 0}
+.tacts{display:flex;gap:2px;flex:none;margin-left:auto}
+.ib{width:34px;height:32px;border:0;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center;padding:0}
+.ib svg{width:18px;height:18px}
+.ib[aria-pressed=true]{color:var(--red);background:var(--redsoft)}
+.ed .srow{padding:2px 0 10px}
+.ramplbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-6px 0 8px;max-width:384px}
+.iconbtn{display:inline-grid;place-items:center;width:38px;padding:0!important}
+.iconbtn svg{width:18px;height:18px}
+.seq{list-style:none;margin:0;padding:0 0 0 22px;position:relative}
+.seq::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;background:var(--g,var(--red))}
+.trk{position:relative;font-weight:600;font-size:17px;line-height:1.3;padding:2px 0;overflow-wrap:anywhere}
+.trk::before{content:"";position:absolute;left:-22px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--g,var(--red))}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:0 18px 12px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600;font-size:14px}
+.fchip span{color:var(--muted);font-weight:500}
+.fchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fchip[aria-pressed=true] span{color:inherit;opacity:.7}
+.fedit{flex:none;background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;min-height:40px;padding:0 6px}
+.gsec{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.glabel{font-weight:700;font-size:14px;color:var(--muted);margin-bottom:8px}
+.chips.gchips{margin:0}
+.chips.gchips button{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.chips.gchips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--gt,#fff)}
+.chips.gchips button[aria-pressed=true] i{background:var(--gt,#fff);box-shadow:none}
+.chips .gadd{border-style:dashed;color:var(--red);font-weight:700}
+.gnew{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.swatches{display:flex;gap:6px;margin:12px 0 10px;max-width:384px}
+.swatches button{flex:1;height:40px;border-radius:8px;background:var(--g);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);padding:0}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.grow{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.grow .field{flex:1;min-width:160px;min-height:44px}
+.grow .swatches{margin:4px 0 8px;width:100%;max-width:none}
+.grow .ramplbl{width:100%;max-width:none;margin:-4px 0 0}
+.grow .msg{width:100%}
+.grow .swatches button{height:34px}
+.panel .list{overflow-y:auto}
+.lnk{font-weight:500;font-size:13px;color:var(--red);margin-left:6px;white-space:nowrap}
+.step{color:var(--muted);font-size:14px;padding:3px 0 5px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.step .note{color:var(--ink);opacity:.8}
+.key{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;line-height:1;vertical-align:2px}
+.trk>.key{margin-right:7px}
+.cin{font-size:13px;font-weight:500;color:var(--muted);margin-right:6px}
+.bpm{font-size:12px;font-weight:700;color:var(--muted);margin-left:8px;white-space:nowrap}
+.out{color:var(--ink)}
+.cuehint{font-size:13px;color:var(--muted);margin:6px 2px 0;line-height:1.7}
+.cuehint:empty{display:none}
+.panel{overflow-y:auto}
+#imptext{min-height:180px;flex:none}
+.prev{pointer-events:none;display:grid;gap:10px}
+.tools .row{gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+.tools .ghost{min-height:38px;padding:0 11px;font-size:14px;white-space:nowrap}
+.srow>.tiny{margin-left:2px}
+@media(max-width:520px){.top{flex-wrap:wrap;align-items:flex-start}.top>div:first-child{flex:1 1 100%}.tools{flex-direction:row-reverse;align-items:center;justify-content:space-between;width:100%}}
+.chip{border:1px solid var(--line);border-radius:999px;padding:0 10px;font-size:13px;line-height:24px;white-space:nowrap}
+.foot{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.empty{text-align:center;padding:12px 0 8px}
+.empty h2{font-size:26px;line-height:1.1;margin:22px 0 6px;font-weight:800}
+.empty p{color:var(--muted);margin:0 auto;max-width:34ch}
+.ghostcard{opacity:.55;text-align:left;pointer-events:none;cursor:default}
+.dock{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 18px calc(16px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.primary{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--red);color:var(--onred);font-weight:800;font-size:18px}
+.primary:disabled{opacity:.35;cursor:default}
+.dock .ghost{min-height:54px;border-radius:14px;padding:0 20px}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+.ed .seq{padding-left:30px}
+.ed .seq::before{left:9px;top:24px;bottom:70px}
+.trow{position:relative;display:flex;gap:8px;align-items:flex-start;padding:6px 0}
+.trow::before{content:"";position:absolute;left:-28px;top:20px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--g,var(--red))}
+.tf{flex:1;position:relative}
+.tin{font-weight:600}
+.x{flex:none;width:44px;height:48px;border:0;background:none;color:var(--muted);font-size:24px}
+.tiny{background:none;border:0;color:var(--red);font-size:14px;font-weight:600;padding:8px 2px;min-height:36px}
+.lin{margin-top:6px;font-size:16px}
+.sugg{position:absolute;left:0;right:0;top:50px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0003;overflow:hidden}
+.sugg:empty{display:none}
+.sg{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px;min-height:44px;font-weight:600}
+.sg:last-child{border-bottom:0}
+.srow{padding:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred);font-weight:600}
+.nin{font-size:16px}
+.add{display:block;width:100%;margin:6px 0 0;min-height:50px;border:1.5px dashed var(--red);border-radius:12px;background:var(--redsoft);color:var(--red);font-weight:800;font-size:16px}
+.del{margin-top:28px;color:var(--red);border-color:var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:20;animation:up .2s ease-out}
+.toast button{background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;min-height:40px;padding:0 8px;text-align:right}
+@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+.sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.panel{background:var(--bg);width:min(640px,100%);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:88vh}
+.panel h2{margin:0;font-size:22px}
+.panel textarea{width:100%;min-height:240px;flex:1;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .primary{min-height:48px;font-size:16px}
+.msg{color:var(--muted);font-size:14px;margin:0}
+.row a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const CHIPS = ['bass swap', 'blend', 'cut', 'filter', 'echo out', 'loop'];
+const PALETTE = ['#fde68a', '#fcd34d', '#fb923c', '#f97316', '#ef4444', '#dc2626', '#b91c1c', '#7f1d1d'];
+let mode = 'dark';
+try { mode = localStorage.getItem('seqnb-mode') === 'light' ? 'light' : 'dark'; } catch (e) {}
+const applyMode = () => { document.documentElement.dataset.mode = mode; document.body.dataset.mode = mode; };
+applyMode();
+const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+const ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+const K_STATE = 'seqnb-state', K_DRAFT = 'seqnb-draft', K_FILTER = 'seqnb-filter', K_BACKUP = 'seqnb-backup';
+const BACKUP_DAYS = 14, DAY_MS = 864e5;
+const app = document.getElementById('app');
+const toastEl = document.createElement('div');
+const sheetEl = document.createElement('div');
+document.body.append(toastEl, sheetEl);
+
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const normLink = s => { s = (s || '').trim(); if (!s) return ''; if (!/^https?:\/\//i.test(s)) s = 'https://' + s; return s.replace(/^http:\/\//i, 'https://'); };
+const day = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const blankTrack = () => ({ name: '', link: '', showLink: false });
+const blankStep = () => ({ note: '', chips: [] });
+
+let state = store.get(K_STATE);
+if (!state || !Array.isArray(state.sequences)) state = { v: 1, updatedAt: 0, sequences: [] };
+if (!Array.isArray(state.genres)) state.genres = [];
+// ask the browser not to evict our data under storage pressure (no prompt on iOS/Chrome)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+// backup reminder: the clock starts at first launch, so a fresh install doesn't nag
+let lastBackup = store.get(K_BACKUP);
+if (typeof lastBackup !== 'number') { lastBackup = Date.now(); store.set(K_BACKUP, lastBackup); }
+const genreOf = id => (id && state.genres.find(g => g.id === id)) || null;
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#64748b';
+const nextColor = () => { const used = state.genres.map(g => g.color); return PALETTE.find(c => !used.includes(c)) || PALETTE[state.genres.length % PALETTE.length]; };
+const textOn = hex => { const h = safeColor(hex), n = k => { const v = parseInt(h.slice(k, k + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * n(1) + 0.7152 * n(3) + 0.0722 * n(5) > 0.4 ? '#141312' : '#ffffff'; };
+const shadeRank = g => { const k = PALETTE.indexOf((g.color || '').toLowerCase()); return k < 0 ? PALETTE.length : k; };
+const sortedGenres = () => state.genres.slice().sort((a, b) => shadeRank(a) - shadeRank(b));
+let filter = store.get(K_FILTER) || 'all';
+if (filter !== 'all' && filter !== 'none' && !genreOf(filter)) filter = 'all';
+let sheetOpen = false, delArm = null;
+
+let view = 'list', draft = store.get(K_DRAFT), query = '';
+if (draft && Array.isArray(draft.tracks) && draft.tracks.length >= 2) view = 'editor'; else draft = null;
+
+let saveFailed = false, toastTimer = null, lastDeleted = null, fileUrl = null;
+
+/* ---------- saving: localStorage on this device ---------- */
+function commit() { state.updatedAt = Date.now(); saveFailed = !store.set(K_STATE, state); paintStatus(); }
+function markBackup() { lastBackup = Date.now(); store.set(K_BACKUP, lastBackup); paintStatus(); }
+function backupDue() { return state.sequences.length > 0 && Date.now() - lastBackup >= BACKUP_DAYS * DAY_MS; }
+function statusText() {
+  if (saveFailed) return ['Not saved · phone storage full? Export now', 'warn'];
+  if (backupDue()) return ['No backup for ' + Math.floor((Date.now() - lastBackup) / DAY_MS) + ' days', 'warn'];
+  return ['Saved on this phone', ''];
+}
+function paintStatus() {
+  const el = document.getElementById('status');
+  if (!el) return;
+  const [t, cls] = statusText();
+  el.textContent = t; el.className = 'status ' + cls;
+}
+
+/* ---------- cue shorthand: "A - Track (D out)" ---------- */
+function parseOutPart(p) {
+  p = p.trim(); let m;
+  if (!p) return null;
+  if ((m = p.match(/^([A-H])$/))) return { cue: m[1], type: 'cut', text: '' };
+  if ((m = p.match(/^([A-H])\s+(out|end|cut)\b\s*(.*)$/i))) return { cue: m[1], type: m[2].toLowerCase(), text: m[3].trim() };
+  if ((m = p.match(/^loop\s+([A-Ha-h])\b\s*(.*)$/i))) {
+    let rest = m[2].trim(), bars = '';
+    const b = rest.match(/^(\d+(?:\s*(?:or|\/)\s*\d+)?)\s*(?:bars?|b)?\b\s*(.*)$/i);
+    if (b) { bars = b[1].replace(/\s+/g, ' '); rest = b[2].trim(); }
+    return { cue: m[1].toUpperCase(), type: 'loop', bars, text: rest };
+  }
+  if ((m = p.match(/^(\d{2,3}(?:\.\d+)?)\s*(?:bpm)?$/i)) && +m[1] >= 60 && +m[1] <= 200) return { type: 'bpm', bpm: m[1] };
+  return { type: 'note', text: p };
+}
+function parseLine(raw) {
+  let s = String(raw || '').trim(), m;
+  const t = { name: '', cueIn: '', cueInNote: '', outs: [], bpm: '' };
+  if ((m = s.match(/^([A-H])(?:\s*\(([^()]*)\))?\s+[-–—:]\s+(.+)$/))) { t.cueIn = m[1]; t.cueInNote = (m[2] || '').trim(); s = m[3].trim(); }
+  for (let k = 0; k < 3; k++) {
+    const b = s.match(/\(([^()]*)\)\s*$/);
+    if (!b) break;
+    const parts = b[1].split(/\s+[-–—]\s+|\s*[,;]\s*/).map(parseOutPart).filter(Boolean);
+    if (!parts.length || parts[0].type === 'note') break;
+    t.outs = parts.concat(t.outs); s = s.slice(0, b.index).trim();
+  }
+  t.outs = t.outs.filter(p => { if (p.type !== 'bpm') return true; if (!t.bpm) t.bpm = p.bpm; return false; });
+  if (!t.bpm && (m = s.match(/\s*\b(\d{2,3}(?:\.\d+)?)\s?bpm\b/i)) && +m[1] >= 60 && +m[1] <= 200) { t.bpm = m[1]; s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim(); }
+  t.name = s.replace(/[\s\-–—:]+$/, '').replace(/\s{2,}/g, ' ').trim();
+  return t;
+}
+function fmtPart(p) {
+  if (p.type === 'cut') return p.cue + (p.text ? ' cut ' + p.text : '');
+  if (p.type === 'out' || p.type === 'end') return p.cue + ' ' + p.type + (p.text ? ' ' + p.text : '');
+  if (p.type === 'loop') return 'Loop ' + p.cue + (p.bars ? ' ' + p.bars + 'bar' : '') + (p.text ? ' ' + p.text : '');
+  return p.text || '';
+}
+function formatTrack(t) {
+  const parts = (t.outs || []).map(fmtPart).filter(Boolean);
+  if (t.bpm) parts.push(t.bpm + ' bpm');
+  return (t.cueIn ? t.cueIn + (t.cueInNote ? ' (' + t.cueInNote + ')' : '') + ' - ' : '') + (t.name || '') + (parts.length ? ' (' + parts.join(' - ') + ')' : '');
+}
+const keyHTML = c => '<b class="key">' + esc(c) + '</b>';
+function describePart(p) {
+  const tail = p.text ? ' · ' + esc(p.text) : '';
+  if (p.type === 'cut') return 'cut at ' + keyHTML(p.cue) + tail;
+  if (p.type === 'out') return 'next in at ' + keyHTML(p.cue) + ', keeps running' + tail;
+  if (p.type === 'end') return 'ends at ' + keyHTML(p.cue) + tail;
+  if (p.type === 'loop') return 'loop ' + keyHTML(p.cue) + (p.bars ? ' · ' + esc(p.bars) + ' bars' : '') + tail;
+  return esc(p.text);
+}
+function hintHTML(raw) {
+  const t = parseLine(raw);
+  if (!t.cueIn && !t.outs.length && !t.bpm) return '';
+  const bits = [t.cueIn ? 'starts at ' + keyHTML(t.cueIn) + (t.cueInNote ? ' · ' + esc(t.cueInNote) : '') : 'starts from the beginning'];
+  t.outs.forEach(p => bits.push(describePart(p)));
+  if (t.bpm) bits.push(esc(t.bpm) + ' BPM');
+  return bits.join(' · ');
+}
+function fullTrack(t) { return { name: t.name || '', link: t.link || '', cueIn: t.cueIn || '', cueInNote: t.cueInNote || '', outs: Array.isArray(t.outs) ? t.outs : [], bpm: t.bpm || '' }; }
+
+/* ---------- helpers ---------- */
+function knownTracks() {
+  const m = new Map();
+  for (const s of state.sequences) for (const t of s.tracks) {
+    const k = t.name.toLowerCase();
+    if (!m.has(k) || (t.link && !m.get(k).link)) m.set(k, { name: t.name, link: t.link || '' });
+  }
+  return [...m.values()];
+}
+function matches(s, q) {
+  if (!q) return true;
+  const g = genreOf(s.genre);
+  const hay = s.tracks.map(t => formatTrack(fullTrack(t))).concat(s.steps.map(x => x.note + ' ' + x.chips.join(' ')), g ? [g.name] : []).join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+function saveDraft() { store.set(K_DRAFT, draft); }
+
+/* ---------- list view ---------- */
+function cardHTML(s) {
+  let li = '';
+  s.tracks.forEach((t0, i) => {
+    const t = fullTrack(t0);
+    li += '<li class="trk">' + (t.cueIn ? keyHTML(t.cueIn) + (t.cueInNote ? '<span class="cin">' + esc(t.cueInNote) + '</span>' : '') : '') + esc(t.name) + (t.bpm ? '<span class="bpm">' + esc(t.bpm) + ' BPM</span>' : '') + (t.link ? '<a class="lnk" href="' + esc(t.link) + '" target="_blank" rel="noopener">listen ↗</a>' : '') + '</li>';
+    const st = i < s.steps.length ? s.steps[i] : null;
+    const outs = t.outs.map(p => '<span class="out">' + describePart(p) + '</span>').join('<span aria-hidden="true">·</span>');
+    if (outs || (st && (st.chips.length || st.note)) || i < s.steps.length) {
+      li += '<li class="step">' + outs + (st ? st.chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + (st.note ? '<span class="note">' + esc(st.note) + '</span>' : '') : '') + '</li>';
+    }
+  });
+  const n = s.tracks.length, g = genreOf(s.genre);
+  return '<article class="card' + (g ? ' has-g" style="--g:' + safeColor(g.color) : '') + '" data-act="edit" data-id="' + esc(s.id) + '" tabindex="0">' + (g ? '<div class="gtag"><i></i>' + esc(g.name) + '</div>' : '') + '<ol class="seq">' + li + '</ol><div class="foot"><span>' + (n === 2 ? 'Transition' : n + ' tracks') + '</span><span>' + day(s.updated) + '</span></div></article>';
+}
+function cardsHTML() {
+  if (!state.sequences.length) {
+    return '<div class="empty"><article class="card ghostcard" aria-hidden="true"><ol class="seq"><li class="trk">Artist – first track</li><li class="step"><span class="chip">bass swap</span><span class="note">on the drop, 32 bars</span></li><li class="trk">Artist – second track</li><li class="step"><span class="chip">cut</span></li><li class="trk">Artist – third track</li></ol></article><h2>What did you just mix?</h2><p>Two tracks make a transition. Add a third and it becomes a sequence. Already have notes somewhere? Use <b>Paste notes</b> above.</p></div>';
+  }
+  const list = state.sequences.filter(s => inFilter(s, filter) && matches(s, query));
+  if (!list.length) return '<div class="empty"><p>' + (query ? 'Nothing matches “' + esc(query) + '” here.' : 'No sequences in this genre yet.') + '</p></div>';
+  return list.map(cardHTML).join('');
+}
+function inFilter(s, f) { return f === 'all' ? true : f === 'none' ? !genreOf(s.genre) : s.genre === f; }
+function filterHTML() {
+  if (!state.genres.length) return '';
+  const count = f => state.sequences.filter(s => inFilter(s, f)).length;
+  const chip = (id, label, color) => '<button class="fchip" data-act="filter" data-g="' + esc(id) + '" aria-pressed="' + (filter === id) + '"' + (color ? ' style="--g:' + safeColor(color) + '"' : '') + '>' + (color ? '<i></i>' : '') + esc(label) + ' <span>' + count(id) + '</span></button>';
+  let h = '<div class="filters" role="toolbar" aria-label="Filter by genre">' + chip('all', 'All', null);
+  sortedGenres().forEach(g => { h += chip(g.id, g.name, g.color); });
+  if (count('none')) h += chip('none', 'No genre', null);
+  return h + '<button class="fedit" data-act="genres">Edit genres</button></div>';
+}
+function listHTML() {
+  const n = state.sequences.length;
+  const tracks = new Set(); state.sequences.forEach(s => s.tracks.forEach(t => tracks.add(t.name.toLowerCase())));
+  const [st, cls] = statusText();
+  return '<div class="wrap"><header class="top"><div><h1>Sequences</h1><p class="meta">' + (n ? n + (n === 1 ? ' sequence' : ' sequences') + ' · ' + tracks.size + (tracks.size === 1 ? ' track' : ' tracks') : 'Nothing saved yet') + '</p></div>' +
+    '<div class="tools"><button id="status" class="status ' + cls + '" data-act="status">' + st + '</button><div class="row"><button class="ghost iconbtn" data-act="theme" aria-label="' + (mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode') + '">' + (mode === 'dark' ? ICON_SUN : ICON_MOON) + '</button><button class="ghost" data-act="import">Paste notes</button>' + (n ? '<button class="ghost" data-act="export">Export</button>' : '') + '</div></div></header>' +
+    (n ? '<div class="search"><input type="search" id="q" placeholder="Search tracks, notes, genres" value="' + esc(query) + '" aria-label="Search"></div>' : '') + (n ? filterHTML() : '') +
+    '<main><div class="cards" id="cards">' + cardsHTML() + '</div></main>' +
+    '<div class="dock"><button class="primary" data-act="new">+ New sequence</button></div></div>';
+}
+
+/* ---------- editor view ---------- */
+function stepOpen(s) { return s.open === undefined ? !!(s.chips.length || s.note) : !!s.open; }
+function editorHTML() {
+  let rows = '';
+  const last = draft.tracks.length - 1;
+  draft.tracks.forEach((t, i) => {
+    rows += '<div class="trow"><div class="tf"><input class="field tin" data-i="' + i + '" value="' + esc(t.name) + '" placeholder="' + (i === 0 ? 'A - Artist – Title (D out)' : 'Artist – Title') + '" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="Track ' + (i + 1) + '"><div class="sugg" data-for="' + i + '"></div>' +
+      '<div class="tmeta"><div class="cuehint" data-h="' + i + '">' + hintHTML(t.name) + '</div><div class="tacts">' +
+      '<button class="ib" data-act="addlink" data-i="' + i + '" aria-label="' + (t.link ? 'Edit link' : 'Add link') + '" aria-pressed="' + !!(t.link || t.showLink) + '">' + ICON_LINK + '</button>' +
+      (i < last ? '<button class="ib" data-act="opennote" data-i="' + i + '" aria-label="Note or technique to the next track" aria-pressed="' + stepOpen(draft.steps[i]) + '">' + ICON_NOTE + '</button>' : '') +
+      '</div></div>' +
+      (t.showLink ? '<input class="field lin" data-i="' + i + '" value="' + esc(t.link) + '" placeholder="SoundCloud, Bandcamp or YouTube link" type="url" inputmode="url" autocomplete="off" aria-label="Link for track ' + (i + 1) + '">' : '') +
+      '</div>' + (draft.tracks.length > 2 ? '<button class="x" data-act="rmtrack" data-i="' + i + '" aria-label="Remove track ' + (i + 1) + '">×</button>' : '') + '</div>';
+    if (i < last && stepOpen(draft.steps[i])) {
+      const s = draft.steps[i];
+      rows += '<div class="srow"><div class="chips">' + CHIPS.map(c => '<button data-act="chip" data-i="' + i + '" data-c="' + esc(c) + '" aria-pressed="' + s.chips.includes(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
+        '<input class="field nin" data-i="' + i + '" value="' + esc(s.note) + '" placeholder="How did you mix it? (optional)" autocomplete="off" aria-label="Note between track ' + (i + 1) + ' and ' + (i + 2) + '"></div>';
+    }
+  });
+  const g = genreOf(draft.genre);
+  return '<div class="wrap ed"' + (g ? ' style="--g:' + safeColor(g.color) + '"' : '') + '><header class="top"><div><h1>' + (draft.id ? 'Edit sequence' : 'New sequence') + '</h1><p class="hint">Write it like your notes: <b>A - Track (D out)</b>. Cue letters and BPM are optional.</p></div></header>' +
+    '<main>' + genreSectionHTML() + '<div class="seq">' + rows + '</div><button class="add" data-act="addtrack">+ track</button>' +
+    (draft.id ? '<button class="ghost del" data-act="delete">Delete sequence</button>' : '') + '</main>' +
+    '<div class="dock"><button class="ghost" data-act="cancel">Cancel</button><button class="primary" id="savebtn" data-act="save">Save</button></div></div>';
+}
+function swatchesHTML(selected, gid) {
+  return '<div class="swatches" role="group" aria-label="Shade, slower to faster">' + PALETTE.map((c, k) => '<button data-act="swatch" data-c="' + c + '"' + (gid ? ' data-gid="' + esc(gid) + '"' : '') + ' aria-label="Shade ' + (k + 1) + ' of ' + PALETTE.length + (k === 0 ? ', slowest' : k === PALETTE.length - 1 ? ', fastest' : '') + '" aria-pressed="' + ((selected || '').toLowerCase() === c) + '" style="--g:' + c + '"></button>').join('') + '</div><div class="ramplbl" aria-hidden="true"><span>slower</span><span>faster</span></div>';
+}
+function genreSectionHTML() {
+  let h = '<div class="gsec"><div class="glabel">Genre</div><div class="chips gchips">';
+  sortedGenres().forEach(g => { h += '<button data-act="pickg" data-g="' + esc(g.id) + '" aria-pressed="' + (draft.genre === g.id) + '" style="--g:' + safeColor(g.color) + ';--gt:' + textOn(g.color) + '"><i></i>' + esc(g.name) + '</button>'; });
+  h += '<button class="gadd" data-act="newg">+ genre</button></div>';
+  if (draft.newGenre) {
+    h += '<div class="gnew"><input class="field" id="gname" placeholder="e.g. Techno, Tech house, Downtempo" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="' + esc(draft.newGenre.name) + '" aria-label="New genre name">' +
+      swatchesHTML(draft.newGenre.color, null) + '<div class="row"><button class="primary" data-act="addg">Add genre</button><button class="ghost" data-act="cancelg">Cancel</button></div></div>';
+  }
+  return h + '</div>';
+}
+function addGenre() {
+  const name = (draft.newGenre.name || '').trim();
+  if (!name) { const el = document.getElementById('gname'); if (el) el.focus(); return; }
+  let g = state.genres.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!g) { g = { id: uid(), name, color: safeColor(draft.newGenre.color) }; state.genres.push(g); commit(); }
+  draft.genre = g.id; draft.newGenre = null; saveDraft(); render();
+}
+function canSave() { return draft && draft.tracks.filter(t => parseLine(t.name).name).length >= 2; }
+function paintSave() { const b = document.getElementById('savebtn'); if (b) b.disabled = !canSave(); }
+function focusTrack(i) { const el = app.querySelector('.tin[data-i="' + i + '"]'); if (el) el.focus(); }
+
+function openEditor(d, focusIndex) {
+  draft = d; view = 'editor'; saveDraft(); hideToast(); render();
+  focusTrack(focusIndex || 0);
+}
+function newSequence(first, genre) {
+  const preset = genre !== undefined ? genre : (genreOf(filter) ? filter : null);
+  const d = { id: null, genre: genreOf(preset) ? preset : null, tracks: [blankTrack(), blankTrack()], steps: [blankStep()] };
+  if (first) d.tracks[0] = { name: first.name, link: first.link || '', showLink: false };
+  openEditor(d, first ? 1 : 0);
+}
+function editSequence(id) {
+  const s = state.sequences.find(x => x.id === id);
+  if (!s) return;
+  openEditor({ id: s.id, genre: genreOf(s.genre) ? s.genre : null, tracks: s.tracks.map(t => ({ name: formatTrack(fullTrack(t)), link: t.link || '', showLink: false })), steps: s.steps.map(x => ({ note: x.note, chips: x.chips.slice() })) }, -1);
+}
+function closeEditor() { draft = null; store.del(K_DRAFT); view = 'list'; render(); window.scrollTo(0, 0); }
+function saveSequence() {
+  if (!canSave()) return;
+  const keep = [];
+  const parsed = draft.tracks.map(t => parseLine(t.name));
+  parsed.forEach((p, i) => { if (p.name) keep.push(i); });
+  const tracks = keep.map(i => Object.assign(parsed[i], { link: normLink(draft.tracks[i].link) }));
+  const steps = keep.slice(0, -1).map((ti, k) => {
+    const s = keep[k + 1] === ti + 1 ? draft.steps[ti] : blankStep();
+    return { note: (s.note || '').trim(), chips: s.chips.slice() };
+  });
+  const now = Date.now(), genre = genreOf(draft.genre) ? draft.genre : null;
+  const old = draft.id && state.sequences.find(x => x.id === draft.id);
+  if (old) { old.tracks = tracks; old.steps = steps; old.genre = genre; old.updated = now; }
+  else state.sequences.unshift({ id: uid(), created: now, updated: now, genre, tracks, steps });
+  const lastTrack = tracks[tracks.length - 1];
+  closeEditor(); commit();
+  showToast('Saved', 'Next from “' + lastTrack.name + '”', () => newSequence(lastTrack, genre));
+}
+function deleteSequence() {
+  const i = state.sequences.findIndex(x => x.id === draft.id);
+  if (i < 0) return closeEditor();
+  lastDeleted = { seq: state.sequences[i], index: i };
+  state.sequences.splice(i, 1);
+  closeEditor(); commit();
+  showToast('Sequence deleted', 'Undo', () => {
+    if (!lastDeleted) return;
+    state.sequences.splice(Math.min(lastDeleted.index, state.sequences.length), 0, lastDeleted.seq);
+    lastDeleted = null; commit(); render();
+  });
+}
+
+/* ---------- suggestions ---------- */
+function showSugg(i) {
+  const box = app.querySelector('.sugg[data-for="' + i + '"]');
+  if (!box) return;
+  const q = parseLine(draft.tracks[i].name).name.toLowerCase();
+  if (q.length < 2) { box.innerHTML = ''; return; }
+  const hits = knownTracks().filter(t => t.name.toLowerCase().includes(q) && t.name.toLowerCase() !== q).slice(0, 5);
+  box.innerHTML = hits.map(t => '<button class="sg" data-act="pick" data-i="' + i + '" data-name="' + esc(t.name) + '" data-link="' + esc(t.link) + '">' + esc(t.name) + '</button>').join('');
+}
+function pick(i, name, link) {
+  const p = parseLine(draft.tracks[i].name);
+  p.name = name;
+  draft.tracks[i].name = formatTrack(p);
+  if (link && !draft.tracks[i].link) draft.tracks[i].link = link;
+  saveDraft(); render();
+  if (i + 1 < draft.tracks.length) focusTrack(i + 1);
+}
+
+/* ---------- toast + export ---------- */
+function showToast(text, actionLabel, action) {
+  clearTimeout(toastTimer);
+  toastEl.className = 'toast';
+  toastEl.setAttribute('role', 'status');
+  toastEl.innerHTML = '<span>' + esc(text) + '</span>' + (actionLabel ? '<button>' + esc(actionLabel) + '</button>' : '');
+  const b = toastEl.querySelector('button');
+  if (b) b.onclick = () => { hideToast(); action(); };
+  toastTimer = setTimeout(hideToast, 7000);
+}
+function hideToast() { clearTimeout(toastTimer); toastEl.className = ''; toastEl.innerHTML = ''; }
+function exportText() {
+  const head = 'Sequence notebook · exported ' + new Date().toLocaleDateString() + ' · ' + state.sequences.length + ' sequences';
+  const body = state.sequences.map(s => {
+    const out = [], g = genreOf(s.genre);
+    if (g) out.push('[' + g.name + ']');
+    s.tracks.forEach((t, i) => {
+      out.push(formatTrack(fullTrack(t)));
+      if (t.link) out.push('   ↗ ' + t.link);
+      if (i < s.steps.length) { const st = s.steps[i]; const bits = st.chips.slice(); if (st.note) bits.push(st.note); if (bits.length) out.push('   ↓ ' + bits.join(' · ')); }
+    });
+    return out.join('\n');
+  }).join('\n\n');
+  return head + '\n\n' + body + '\n';
+}
+function genresPanelHTML() {
+  const rows = sortedGenres().map(g => {
+    const n = state.sequences.filter(s => s.genre === g.id).length;
+    return '<div class="grow"><input class="field gren" data-gid="' + esc(g.id) + '" value="' + esc(g.name) + '" aria-label="Genre name" autocomplete="off"><button class="ghost" data-x="gdel" data-gid="' + esc(g.id) + '">' + (delArm === g.id ? 'Tap again to delete' : 'Delete') + '</button>' + swatchesHTML(g.color, g.id) + (n ? '<p class="msg">' + n + (n === 1 ? ' sequence' : ' sequences') + '</p>' : '') + '</div>';
+  }).join('');
+  return '<div class="panel" role="dialog" aria-label="Edit genres"><h2>Edit genres</h2><p class="msg">Rename, reshade or delete. Light shades for slower genres, dark for faster ones; the filter sorts by shade. Deleting a genre keeps its sequences, without a genre.</p><div class="list">' + (rows || '<p class="msg">No genres yet. Add one while writing a sequence.</p>') + '</div><div class="row"><button class="primary" data-x="close">Done</button></div></div>';
+}
+/* ---------- paste import ---------- */
+let imp = { text: '', genre: null };
+function parseNotes(text) {
+  const groups = []; let cur = null, skipped = 0, m;
+  const start = genreName => { cur = { genreName: genreName || '', tracks: [], stepFor: {} }; };
+  const flush = () => {
+    if (cur && cur.tracks.length >= 2) {
+      cur.steps = cur.tracks.slice(0, -1).map((_, k) => cur.stepFor[k] || blankStep());
+      groups.push(cur);
+    } else if (cur && cur.tracks.length === 1) skipped++;
+    cur = null;
+  };
+  for (let line of String(text || '').split(/\r?\n/)) {
+    line = line.trim();
+    if (!line || /^[-–—_=*·.]{2,}$/.test(line)) { flush(); continue; }
+    if (/^Sequence notebook ·/.test(line)) continue;
+    if ((m = line.match(/^\[([^\]]{1,40})\]$/))) { flush(); start(m[1].trim()); continue; }
+    if (!cur) start('');
+    if ((m = line.match(/^↓\s*(.*)$/))) {
+      if (cur.tracks.length) {
+        const bits = m[1].split(/\s+·\s+/).map(x => x.trim()).filter(Boolean);
+        cur.stepFor[cur.tracks.length - 1] = { chips: bits.filter(b => CHIPS.includes(b)), note: bits.filter(b => !CHIPS.includes(b)).join(' · ') };
+      }
+      continue;
+    }
+    if ((m = line.match(/^↗\s*(\S+)$/))) { if (cur.tracks.length) cur.tracks[cur.tracks.length - 1].link = normLink(m[1]); continue; }
+    line = line.replace(/^(?:[*•·]|\d{1,3}[.)])\s+/, '').replace(/^[-–]\s+(?=\S)/, '');
+    const t = parseLine(line);
+    if (!t.name) continue;
+    t.link = '';
+    cur.tracks.push(t);
+  }
+  flush();
+  return { groups, skipped };
+}
+function importPanelHTML() {
+  return '<div class="panel" role="dialog" aria-label="Paste notes"><h2>Paste your notes</h2>' +
+    '<p class="msg">One track per line. An empty line starts a new sequence. Cue shorthand is understood: <b>A - Track</b> starts at A, <b>(D)</b> cuts at D, <b>(D out)</b> brings the next track in at D, <b>(Loop H 8bar)</b>, <b>126 bpm</b>.</p>' +
+    '<textarea id="imptext" placeholder="A - Artist – First track (D out)&#10;B - Artist – Second track (Loop H 8bar)&#10;Artist – Third track (C)&#10;&#10;Artist – Next sequence (D out)&#10;A - Artist – Another one"></textarea>' +
+    '<div id="impgenre"></div><p class="msg" id="impsum">Paste above to see a preview.</p><div class="prev" id="impprev"></div>' +
+    '<div class="row"><button class="primary" data-x="doimport" id="impbtn" disabled>Import</button><button class="ghost" data-x="close">Cancel</button></div></div>';
+}
+function impGenreHTML() {
+  if (!state.genres.length) return '';
+  return '<div class="glabel">Genre for these (optional)</div><div class="chips gchips">' + sortedGenres().map(g => '<button data-x="impg" data-g="' + esc(g.id) + '" aria-pressed="' + (imp.genre === g.id) + '" style="--g:' + safeColor(g.color) + ';--gt:' + textOn(g.color) + '"><i></i>' + esc(g.name) + '</button>').join('') + '</div>';
+}
+function paintImport() {
+  const r = parseNotes(imp.text), tracks = r.groups.reduce((a, g) => a + g.tracks.length, 0);
+  const sum = sheetEl.querySelector('#impsum'), prev = sheetEl.querySelector('#impprev'), btn = sheetEl.querySelector('#impbtn');
+  if (!sum) return;
+  sum.textContent = imp.text.trim() ? r.groups.length + (r.groups.length === 1 ? ' sequence' : ' sequences') + ' · ' + tracks + ' tracks' + (r.skipped ? ' · ' + r.skipped + ' single line' + (r.skipped === 1 ? '' : 's') + ' skipped (a sequence needs 2+ tracks)' : '') : 'Paste above to see a preview.';
+  prev.innerHTML = r.groups.slice(0, 4).map(g => {
+    const named = g.genreName && state.genres.find(x => x.name.toLowerCase() === g.genreName.toLowerCase());
+    return cardHTML({ id: 'preview', updated: Date.now(), genre: named ? named.id : imp.genre, tracks: g.tracks, steps: g.steps });
+  }).join('') + (r.groups.length > 4 ? '<p class="msg">…and ' + (r.groups.length - 4) + ' more</p>' : '');
+  btn.disabled = !r.groups.length;
+  btn.textContent = r.groups.length ? 'Import ' + r.groups.length + (r.groups.length === 1 ? ' sequence' : ' sequences') : 'Import';
+}
+function doImport() {
+  const r = parseNotes(imp.text);
+  if (!r.groups.length) return;
+  const now = Date.now();
+  const made = r.groups.map((g, k) => {
+    let genre = imp.genre;
+    if (g.genreName) {
+      let gg = state.genres.find(x => x.name.toLowerCase() === g.genreName.toLowerCase());
+      if (!gg) { gg = { id: uid(), name: g.genreName, color: nextColor() }; state.genres.push(gg); }
+      genre = gg.id;
+    }
+    return { id: uid(), created: now - k, updated: now - k, genre: genreOf(genre) ? genre : null, tracks: g.tracks, steps: g.steps };
+  });
+  state.sequences = made.concat(state.sequences);
+  imp = { text: '', genre: null };
+  commit(); closeSheet();
+  showToast('Imported ' + made.length + (made.length === 1 ? ' sequence' : ' sequences'), '', null);
+}
+function openImport() {
+  sheetOpen = true;
+  sheetEl.className = 'sheet'; sheetEl.innerHTML = importPanelHTML();
+  const ta = sheetEl.querySelector('#imptext'); ta.value = imp.text;
+  sheetEl.querySelector('#impgenre').innerHTML = impGenreHTML();
+  paintImport(); ta.focus();
+}
+function openGenres() { sheetOpen = true; delArm = null; sheetEl.className = 'sheet'; sheetEl.innerHTML = genresPanelHTML(); }
+function closeSheet() {
+  sheetEl.className = ''; sheetEl.innerHTML = ''; sheetOpen = false; delArm = null;
+  if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
+  render();
+}
+sheetEl.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'imptext') { imp.text = t.value; paintImport(); return; }
+  if (!t.classList.contains('gren')) return;
+  const g = genreOf(t.dataset.gid), name = t.value.trim();
+  if (g && name) { g.name = name; commit(); }
+});
+function openExport() {
+  sheetOpen = true;
+  const text = exportText(), name = 'sequences-' + new Date().toISOString().slice(0, 10) + '.txt';
+  if (fileUrl) URL.revokeObjectURL(fileUrl);
+  fileUrl = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  sheetEl.className = 'sheet';
+  sheetEl.innerHTML = '<div class="panel" role="dialog" aria-label="Export"><h2>Export as text</h2><p class="msg">Plain text you can paste anywhere. Your notes live only on this phone, so keep a copy somewhere safe (Notes, Files, an email to yourself).</p><textarea readonly id="extext"></textarea><p class="msg" id="exmsg"></p><div class="row"><button class="primary" data-x="copy">Copy all</button><a class="ghost" id="exfile" href="' + fileUrl + '" download="' + name + '">Save .txt</a><button class="ghost" data-x="close">Close</button></div><p class="msg" id="exver"></p></div>';
+  sheetEl.querySelector('#extext').value = text;
+  if (window.caches) caches.keys().then(ks => { const v = ks.find(k => k.startsWith('seqnb-')), el = sheetEl.querySelector('#exver'); if (v && el) el.textContent = 'App version ' + v.slice(6); }).catch(() => {});
+  sheetEl.querySelector('#exfile').addEventListener('click', () => { markBackup(); sheetEl.querySelector('#exmsg').textContent = 'Saved as ' + name + '.'; });
+}
+sheetEl.addEventListener('click', async e => {
+  const b = e.target.closest('[data-x]');
+  if (e.target === sheetEl || (b && b.dataset.x === 'close')) { closeSheet(); return; }
+  if (b && b.dataset.x === 'impg') { imp.genre = imp.genre === b.dataset.g ? null : b.dataset.g; sheetEl.querySelector('#impgenre').innerHTML = impGenreHTML(); paintImport(); return; }
+  if (b && b.dataset.x === 'doimport') { doImport(); return; }
+  const sw = e.target.closest('[data-act="swatch"][data-gid]');
+  if (sw) { const g = genreOf(sw.dataset.gid); if (g) { g.color = safeColor(sw.dataset.c); commit(); sheetEl.innerHTML = genresPanelHTML(); } return; }
+  if (b && b.dataset.x === 'gdel') {
+    const id = b.dataset.gid;
+    if (delArm !== id) { delArm = id; sheetEl.innerHTML = genresPanelHTML(); return; }
+    state.genres = state.genres.filter(g => g.id !== id);
+    state.sequences.forEach(s => { if (s.genre === id) s.genre = null; });
+    if (filter === id) { filter = 'all'; store.set(K_FILTER, filter); }
+    delArm = null; commit(); sheetEl.innerHTML = genresPanelHTML(); return;
+  }
+  if (!b) return;
+  const msg = sheetEl.querySelector('#exmsg'), ta = sheetEl.querySelector('#extext');
+  if (b.dataset.x === 'copy') {
+    try { await navigator.clipboard.writeText(ta.value); msg.textContent = 'Copied.'; markBackup(); }
+    catch (err) { ta.focus(); ta.select(); msg.textContent = 'Copy was blocked here. The text is selected: copy it by hand.'; }
+  }
+});
+
+/* ---------- render + events ---------- */
+function render() { app.innerHTML = view === 'list' ? listHTML() : editorHTML(); if (view === 'editor') paintSave(); }
+
+app.addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, i = Number(el.dataset.i);
+  if (act === 'new') newSequence();
+  else if (act === 'edit') editSequence(el.dataset.id);
+  else if (act === 'export') openExport();
+  else if (act === 'status') { if (state.sequences.length && (saveFailed || backupDue())) openExport(); }
+  else if (act === 'cancel') closeEditor();
+  else if (act === 'save') saveSequence();
+  else if (act === 'delete') deleteSequence();
+  else if (act === 'addtrack') { draft.tracks.push(blankTrack()); draft.steps.push(blankStep()); saveDraft(); render(); focusTrack(draft.tracks.length - 1); }
+  else if (act === 'rmtrack') { const last = draft.tracks.length - 1; draft.tracks.splice(i, 1); draft.steps.splice(i === last ? i - 1 : i, 1); saveDraft(); render(); }
+  else if (act === 'addlink') { const show = !draft.tracks[i].showLink; draft.tracks[i].showLink = show; saveDraft(); render(); if (show) { const l = app.querySelector('.lin[data-i="' + i + '"]'); if (l) l.focus(); } }
+  else if (act === 'chip') {
+    const c = el.dataset.c, list = draft.steps[i].chips, at = list.indexOf(c);
+    if (at < 0) list.push(c); else list.splice(at, 1);
+    el.setAttribute('aria-pressed', String(at < 0)); saveDraft();
+  }
+  else if (act === 'pick') pick(i, el.dataset.name, el.dataset.link);
+  else if (act === 'filter') { filter = el.dataset.g; store.set(K_FILTER, filter); render(); }
+  else if (act === 'genres') openGenres();
+  else if (act === 'import') openImport();
+  else if (act === 'theme') { mode = mode === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('seqnb-mode', mode); } catch (err) {} applyMode(); render(); }
+  else if (act === 'opennote') { const nowOpen = !stepOpen(draft.steps[i]); draft.steps[i].open = nowOpen; saveDraft(); render(); if (nowOpen) { const n = app.querySelector('.nin[data-i="' + i + '"]'); if (n) n.focus(); } }
+  else if (act === 'pickg') { draft.genre = draft.genre === el.dataset.g ? null : el.dataset.g; saveDraft(); render(); }
+  else if (act === 'newg') { draft.newGenre = { name: '', color: nextColor() }; saveDraft(); render(); const gn = document.getElementById('gname'); if (gn) gn.focus(); }
+  else if (act === 'swatch' && draft && draft.newGenre) { draft.newGenre.color = el.dataset.c; saveDraft(); app.querySelectorAll('.gnew .swatches button').forEach(x => x.setAttribute('aria-pressed', String(x === el))); }
+  else if (act === 'addg') addGenre();
+  else if (act === 'cancelg') { draft.newGenre = null; saveDraft(); render(); }
+});
+app.addEventListener('pointerdown', e => { if (e.target.closest('.sg')) e.preventDefault(); });
+app.addEventListener('keydown', e => {
+  const card = e.target.closest('.card[data-act]');
+  if (card && (e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); editSequence(card.dataset.id); return; }
+  if (e.key === 'Enter' && e.target.id === 'gname') { e.preventDefault(); addGenre(); return; }
+  if (e.key === 'Enter' && e.target.classList.contains('tin')) {
+    e.preventDefault();
+    const i = Number(e.target.dataset.i);
+    app.querySelector('.sugg[data-for="' + i + '"]').innerHTML = '';
+    if (i + 1 < draft.tracks.length) focusTrack(i + 1); else e.target.blur();
+  }
+});
+app.addEventListener('input', e => {
+  const t = e.target, i = Number(t.dataset.i);
+  if (t.id === 'q') { query = t.value; document.getElementById('cards').innerHTML = cardsHTML(); return; }
+  if (!draft) return;
+  if (t.id === 'gname' && draft.newGenre) { draft.newGenre.name = t.value; saveDraft(); return; }
+  if (t.classList.contains('tin')) {
+    draft.tracks[i].name = t.value; showSugg(i); paintSave();
+    const h = app.querySelector('.cuehint[data-h="' + i + '"]'); if (h) h.innerHTML = hintHTML(t.value);
+  }
+  else if (t.classList.contains('lin')) draft.tracks[i].link = t.value;
+  else if (t.classList.contains('nin')) draft.steps[i].note = t.value;
+  saveDraft();
+});
+app.addEventListener('focusin', e => { if (e.target.classList.contains('tin')) showSugg(Number(e.target.dataset.i)); });
+app.addEventListener('focusout', e => {
+  if (!e.target.classList.contains('tin')) return;
+  const box = app.querySelector('.sugg[data-for="' + e.target.dataset.i + '"]');
+  setTimeout(() => { if (box && !box.contains(document.activeElement)) box.innerHTML = ''; }, 150);
+});
+
+/* ---------- offline: service worker (sw.js caches the app shell) ---------- */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  const hadSW = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // iOS resumes home-screen apps without a fresh load, so look for updates when it comes back
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadSW) return; // first install, nothing to refresh
+    // everything is in localStorage, so a reload loses nothing; still, don't yank the editor away
+    if (view === 'list' && !sheetOpen) reload();
+    else showToast('New version ready', 'Reload', reload);
+  });
+}
+
+render();
+}
+</script>
+</body>
+</html>
